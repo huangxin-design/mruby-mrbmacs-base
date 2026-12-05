@@ -7,7 +7,9 @@ MRuby::Gem::Specification.new('mruby-mrbmacs-base') do |spec|
   spec.add_dependency 'mruby-io', core: 'mruby-io'
   spec.add_dependency 'mruby-dir'
   spec.add_dependency 'mruby-eval'
-  spec.add_dependency 'mruby-regexp-pcre'
+  spec.add_dependency 'mruby-regexp'
+  spec.add_dependency 'mruby-env'
+  spec.add_dependency 'mruby-exit'
 
   spec.add_dependency 'mruby-array-ext'
   spec.add_dependency 'mruby-enum-ext'
@@ -18,6 +20,4 @@ MRuby::Gem::Specification.new('mruby-mrbmacs-base') do |spec|
   spec.add_dependency 'mruby-tiny-opt-parser'
   spec.add_dependency 'mruby-logger'
   spec.add_dependency 'mruby-iconv'
-
-  spec.add_dependency 'mruby-os', github: 'masahino/mruby-os'
 end
