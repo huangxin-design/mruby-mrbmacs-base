@@ -68,6 +68,8 @@ module Mrbmacs
       add_new_buffer(new_buffer)
       @current_buffer = new_buffer
       add_buffer_to_frame(@current_buffer)
+      # A message below must see the pane's new document.
+      @frame.edit_win.buffer = @current_buffer
 
       if loaded_file.nil?
         message 'New file'
@@ -77,7 +79,6 @@ module Mrbmacs
 
       apply_theme_to_mode(@current_buffer.mode, @frame.edit_win, @theme)
       @frame.set_buffer_name(@current_buffer.name)
-      @frame.edit_win.buffer = @current_buffer
       @frame.modeline(self)
       vc_refresh_gutter
       after_find_file(self, filename)

@@ -68,7 +68,6 @@ module Mrbmacs
       end
 
       win = @frame.view_win
-      win.sci_set_read_only(0) if @current_buffer.name == '*Messages*'
       current_pos = win.sci_get_current_pos
 
       change_history = win.sci_get_change_history
@@ -84,13 +83,8 @@ module Mrbmacs
 
       win.sci_set_change_history(change_history)
 
-      if @current_buffer.name == '*Messages*'
-        win.sci_set_read_only(1)
-        win.sci_document_end
-      else
-        win.sci_goto_pos(current_pos)
-        vc_refresh_gutter
-      end
+      win.sci_goto_pos(current_pos)
+      vc_refresh_gutter
     end
 
     describe_command :kill_buffer, 'Kill a buffer.'
@@ -136,6 +130,7 @@ module Mrbmacs
 
       @buffer_list.delete(target_buffer)
       @current_buffer = @frame.edit_win.buffer
+      refresh_messages_buffer if new_buffer.equal?(@messages_buffer)
       @frame.sync_tab(@current_buffer.name)
       @frame.modeline(self)
       after_kill_buffer(self, target_buffer)
@@ -197,20 +192,26 @@ module Mrbmacs
     end
 
     def switch_to_buffer(buffername = nil)
+      default_name = @buffer_list[-2]&.name || '*Messages*'
       if buffername.nil?
-        buffername = @frame.select_buffer(@buffer_list[-2].name, @buffer_list.collect { |b| b.name })
+        names = @buffer_list.map(&:name)
+        names << '*Messages*' unless names.include?('*Messages*')
+        buffername = @frame.select_buffer(default_name, names)
       end
       return if buffername.nil?
 
-      buffername = @buffer_list[-2].name if buffername == ''
+      buffername = default_name if buffername == ''
       return if buffername == @current_buffer.name
 
       new_buffer = Mrbmacs.get_buffer_from_name(@buffer_list, buffername)
-      unless new_buffer.nil?
-        @buffer_list.push(@buffer_list.delete(new_buffer))
-        update_buffer_window(new_buffer)
-        refresh_messages_buffer
+      if new_buffer.nil?
+        create_messages_buffer if buffername == '*Messages*'
+        return
       end
+
+      @buffer_list.push(@buffer_list.delete(new_buffer))
+      update_buffer_window(new_buffer)
+      refresh_messages_buffer if new_buffer.equal?(@messages_buffer)
     end
 
     def add_new_buffer(new_buffer)

@@ -29,7 +29,8 @@ module Mrbmacs
       init_theme
       register_extensions
       init_default_sci_event
-      create_messages_buffer(@logfile)
+      create_messages_buffer
+      switch_to_buffer '*scratch*'
 
       find_file(argv[0]) if argv.size > 0
       load_file(opts[:load]) unless opts[:load].nil?
@@ -106,7 +107,10 @@ module Mrbmacs
       tmpdir = ENV['TMPDIR'] || ENV['TMP'] || ENV['TEMP'] || ENV['USERPROFILE'] || '/tmp'
       @logfile = "#{tmpdir}/mrbmacs-#{$$}.log"
       severity = $DEBUG ? Logger::Severity::DEBUG : Logger::Severity::INFO
-      logger = Logger.new(@logfile, level: severity)
+      @message_log = MessageLog.new(@logfile) do |entry, expired|
+        refresh_messages_buffer(entry, expired)
+      end
+      logger = Logger.new(@message_log, level: severity)
       logger.info 'Logging start'
       logger.info @logfile
       logger
