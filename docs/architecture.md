@@ -45,6 +45,19 @@ methods on `Application` or on the `Command` module mixed into it.
 frontend provides it (or, for callback-driven toolkits, does not: the toolkit
 owns the loop).
 
+### Message history
+
+`Application` sends formatted logger records to `MessageLog`. It keeps the
+latest 1,000 records in memory, including messages emitted before the frame
+exists. The temporary log file still receives the full diagnostic stream
+when writable.
+
+`*Messages*` is a read-only, non-file buffer. While visible, its panes share
+one Scintilla document, so each record is appended once. After a hidden
+period the next buffer activation catches up from memory. Switching to
+`*Messages*` also recreates the buffer if it was removed. Focus changes do
+not reload any buffer.
+
 ### Intermediate classes
 
 - `ApplicationTerminal < Application` (`app_terminal.rb`) — behaviour common

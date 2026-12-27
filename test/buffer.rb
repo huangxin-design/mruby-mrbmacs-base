@@ -257,7 +257,6 @@ assert('revert-buffer reloads the file into an ordinary buffer') do
     [Scintilla::SC_CHANGE_HISTORY_DISABLED],
     [Scintilla::SC_CHANGE_HISTORY_ENABLED]
   ], win.all_args(Scintilla::SCI_SETCHANGEHISTORY)
-  # Read-only handling is reserved for *Messages*.
   assert_equal 0, win.count_of(Scintilla::SCI_SETREADONLY)
   assert_true gutter_refreshed
   expected_mtime = File.open(filename, 'rb') { |file| file.mtime }
@@ -287,19 +286,16 @@ assert('revert-buffer rejects a buffer not visiting a file') do
   assert_equal 0, win.count_of(Scintilla::SCI_SETTEXT)
 end
 
-assert('revert-buffer restores the read-only state of *Messages*') do
+assert('revert-buffer does not change read-only state based on a buffer name') do
   app = Mrbmacs::TestSupport::Application.new
-  buffer = Mrbmacs::Buffer.new('*Messages*')
-  buffer.filename = "#{File.dirname(__FILE__)}#{File::SEPARATOR}test.input"
-  app.current_buffer = buffer
+  app.current_buffer.update_filename("#{File.dirname(__FILE__)}#{File::SEPARATOR}test.input")
+  app.current_buffer.name = '*Messages*'
   win = app.frame.view_win
-  win.messages.clear
   win.calls.clear
 
   app.revert_buffer
 
-  # Writable while reloading, read-only again afterwards.
-  assert_equal [[0], [1]], win.all_args(Scintilla::SCI_SETREADONLY)
-  assert_true win.messages.include?(Scintilla::SCI_DOCUMENTEND)
-  assert_true win.messages.include?(Scintilla::SCI_SETSAVEPOINT)
+  assert_equal 0, win.count_of(Scintilla::SCI_SETREADONLY)
+  assert_equal 0, win.count_of(Scintilla::SCI_DOCUMENTEND)
+  assert_equal 1, win.count_of(Scintilla::SCI_SETSAVEPOINT)
 end
