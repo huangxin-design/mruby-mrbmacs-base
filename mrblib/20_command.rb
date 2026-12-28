@@ -144,18 +144,18 @@ module Mrbmacs
              Dir.chdir(directory) { IO.popen("#{command} 2>&1") }
            end
       add_io_read_event(io) do |app, io_arg|
-        ret = io_arg.read(256) unless io_arg.closed?
+        # sysread returns what has arrived; read would wait for the full length or the end of the command.
+        text = begin
+                 io_arg.sysread(4096)
+               rescue EOFError
+                 app.del_io_read_event(io_arg)
+                 "\n#{command} finished"
+               end
         result_win = app.frame.edit_win_from_buffer(buffer_name)
-        if !ret.nil?
-          if app.current_buffer.name == buffer_name
-            result_win.sci.sci_insert_text(result_win.sci.sci_get_length, ret)
-            result_win.sci.sci_goto_pos(result_win.sci.sci_get_length)
-          end
-        else
-          result_win.sci.sci_insert_text(result_win.sci.sci_get_length, "\n#{command} finished")
-          result_win.sci.sci_goto_pos(result_win.sci.sci_get_length)
-          app.del_io_read_event(io_arg)
-        end
+        next if result_win.nil?
+
+        result_win.sci.sci_insert_text(result_win.sci.sci_get_length, text)
+        result_win.sci.sci_goto_pos(result_win.sci.sci_get_length)
       end
     end
 

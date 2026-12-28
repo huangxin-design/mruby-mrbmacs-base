@@ -155,3 +155,63 @@ assert('execute-extended-command completes an underscore spelling too') do
   # Either separator matches; candidates are always offered hyphenated.
   assert_equal %w[beginning-of-buffer beginning-of-line].join(separator), candidates
 end
+
+# Starts a real command and returns the pipe the application watches. The result window shows
+# buffer_name, and its text can be read from app.frame.edit_win.sci.
+def start_shell_command(app, buffer_name, command)
+  view = Mrbmacs::TestSupport::GuiSciView.new
+  view.define_singleton_method(:sci_insert_text) { |_pos, text| @text += text }
+  app.frame.edit_win.sci = view
+  app.frame.edit_win.buffer = Mrbmacs::Buffer.new(buffer_name)
+  watched = app.io_handler.keys
+  app.exec_shell_command_popen(buffer_name, command)
+  (app.io_handler.keys - watched).first
+end
+
+# One turn of the event loop of a frontend.
+def handle_shell_command_output(app, io)
+  IO.select([io])
+  app.io_handler[io].call(app, io)
+end
+
+def finish_shell_command(app, io)
+  10.times do
+    break unless app.io_handler.key?(io)
+
+    handle_shell_command_output(app, io)
+  end
+end
+
+assert('exec_shell_command_popen shows the output that has arrived while the command still runs') do
+  app = Mrbmacs::TestSupport::Application.new
+  io = start_shell_command(app, '*result*', 'echo one; sleep 1; echo two')
+
+  handle_shell_command_output(app, io)
+  assert_equal "one\n", app.frame.edit_win.sci.text
+
+  finish_shell_command(app, io)
+  assert_equal "one\ntwo\n\necho one; sleep 1; echo two finished", app.frame.edit_win.sci.text
+  assert_false app.io_handler.key?(io)
+end
+
+assert('exec_shell_command_popen keeps the output while another window is selected') do
+  app = Mrbmacs::TestSupport::Application.new
+  io = start_shell_command(app, '*result*', 'echo one')
+  assert_not_equal '*result*', app.current_buffer.name
+
+  finish_shell_command(app, io)
+
+  assert_equal "one\n\necho one finished", app.frame.edit_win.sci.text
+end
+
+assert('exec_shell_command_popen stops watching the command when no window shows the result') do
+  app = Mrbmacs::TestSupport::Application.new
+  io = start_shell_command(app, '*result*', 'echo one')
+  app.frame.edit_win.buffer = Mrbmacs::Buffer.new('other')
+
+  finish_shell_command(app, io)
+
+  assert_equal '', app.frame.edit_win.sci.text
+  assert_false app.io_handler.key?(io)
+  assert_true io.closed?
+end
