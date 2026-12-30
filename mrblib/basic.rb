@@ -307,7 +307,7 @@ module Mrbmacs
     end
 
     def before_save_buffers_kill_terminal(app)
-      @command_handler.fetch(:before_save_buffers_kill_terminal, []).each do |hook|
+      (@command_handler[:before_save_buffers_kill_terminal] || []).each do |hook|
         begin
           hook.call(app)
         rescue StandardError => e
